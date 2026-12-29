@@ -1,4 +1,4 @@
-# layout
+# layout/lib
 
 Workspaces, tabs, and a splittable pane layout for [MyGo](https://github.com/egoist/mygo) windows. The
 package was extracted from gt and has no dependency on application code — only the standard library and MyGo.
@@ -22,6 +22,8 @@ icons, is left to the application's `Kind` callbacks.
 ## Usage
 
 ```go
+import "github.com/turnon/layout/lib"
+
 l := layout.New(layout.Options{
     ConfigPath:       configPath,
     ConfigLabel:      "the configuration file",
@@ -77,6 +79,15 @@ l.Body()             // the active tab's panes
 l.AddTabDialog()     // the + panel: existing and new workspaces
 l.CloseTabDialog()   // close-tab confirmation
 l.ClosePaneDialog()  // close-pane confirmation
+```
+
+## Standalone app
+
+`../main.go` is a standalone window built on this package: tabs and workspaces
+of splittable panes, each filled with a terminal.
+
+```bash
+go run . -dir /path/to/folder
 ```
 
 ## Pane menu
