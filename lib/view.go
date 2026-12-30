@@ -7,7 +7,8 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// Header is the row of tabs, with the button that opens another.
+// Header is the wrapping row of tabs, with the button that opens another
+// after the last tab.
 func (s *Layout) Header() {
 	s.watchActiveTab()
 	ui.Row().Style(header).Children(func() {
@@ -15,7 +16,7 @@ func (s *Layout) Header() {
 			open := s.Tabs.Get()
 			tabs := ui.TabsBase(s.ActiveTab)
 			tabs.List.Style(tabList).Children(func() {
-				for _, t := range open {
+				tab := func(t Tab) {
 					el := tabs.Tab().Style(tabStyle).Label(s.workspaceLabel(t.Workspace))
 					el.Children(func() {
 						ui.Text(s.workspaceLabel(t.Workspace)).Style(tabText).Tooltip(t.Workspace)
@@ -23,10 +24,24 @@ func (s *Layout) Header() {
 							OnClick(func() { s.AskCloseTab(t.ID) })
 					})
 				}
+				add := func() {
+					ui.Button("+").Style(addTabButton).Label("New tab").Tooltip("New tab").OnClick(s.ShowAddTab)
+				}
+				if len(open) == 0 {
+					add()
+					return
+				}
+				for _, t := range open[:len(open)-1] {
+					tab(t)
+				}
+				// Keep the plus with the last tab so it stays beside its ×
+				// instead of wrapping onto a line of its own.
+				ui.Row().Style(lastTabWithAdd).Children(func() {
+					tab(open[len(open)-1])
+					add()
+				})
 			})
 		})
-		ui.Spacer()
-		ui.Button("+").Style(addTabButton).Label("New tab").Tooltip("New tab").OnClick(s.ShowAddTab)
 	})
 }
 
