@@ -1,4 +1,4 @@
-package layout
+package lib
 
 import (
 	"os"
@@ -258,5 +258,31 @@ func TestClosePaneKeepsOtherSplitSizes(t *testing.T) {
 	}
 	if _, ok := s.SplitSizes[Key{Tab: tab.ID, Cell: "col"}]; ok {
 		t.Errorf("the removed split left its cached size behind")
+	}
+}
+
+func TestSoleKindSkipsChooser(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "layout.json")
+	s := New(Options{
+		ConfigPath:    path,
+		DefaultLayout: NewPaneLayout,
+		Kinds:         []Kind{{Name: "terminal", Label: "Terminal"}},
+	})
+	dir := t.TempDir()
+	s.SetConfig(Config{Active: []string{dir}, Workspaces: []Workspace{{ID: dir, Layout: NewPaneLayout()}}})
+	if got := s.Workspaces.Peek()[0].Layout.Type; got != "terminal" {
+		t.Fatalf("new pane type = %q, want terminal", got)
+	}
+	tab := s.Tabs.Peek()[0]
+	key := Key{Tab: tab.ID, Cell: s.Workspaces.Peek()[0].Layout.ID}
+	s.SplitPane(key, SplitRight)
+	layout := s.Workspaces.Peek()[0].Layout
+	if layout == nil || len(layout.Children) != 2 {
+		t.Fatalf("layout after split = %+v", layout)
+	}
+	for _, child := range layout.Children {
+		if child.Type != "terminal" {
+			t.Errorf("split pane type = %q, want terminal", child.Type)
+		}
 	}
 }

@@ -1,7 +1,7 @@
 // Package layout provides the sub-window layout tree, its workspaces and
 // tabs, and the layout that draws them. An application registers the kinds of
 // pane it can show, and the layout fills each pane with the registered body.
-package layout
+package lib
 
 import (
 	"encoding/json"

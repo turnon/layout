@@ -1,4 +1,4 @@
-package layout
+package lib
 
 import (
 	s "github.com/egoist/mygo/style"

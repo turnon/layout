@@ -1,4 +1,4 @@
-package layout
+package lib
 
 import (
 	"strings"
@@ -65,6 +65,10 @@ func (s *Layout) Body() {
 // gives it. tabID names the tab the panes belong to.
 func (s *Layout) renderLayout(root Node, tabID int) {
 	if !HasPanes(root) {
+		if kind := s.soleKind(); kind != "" {
+			s.OpenPane(tabID, kind)
+			return
+		}
 		s.paneChooser("No sub-windows", "Choose a sub-window to open.", func(kind string) {
 			s.OpenPane(tabID, kind)
 		})
@@ -255,6 +259,10 @@ func (s *Layout) paneMenu(m *ui.Menu, key Key, kind string) {
 // choosePaneBody fills a freshly split pane with the kinds it can show,
 // centered in its room. Choosing one turns the pane into that kind.
 func (s *Layout) choosePaneBody(key Key) {
+	if kind := s.soleKind(); kind != "" {
+		s.ChoosePaneType(key, kind)
+		return
+	}
 	s.paneChooser("Open a pane", "Choose what this sub-window shows.", func(kind string) {
 		s.ChoosePaneType(key, kind)
 	})

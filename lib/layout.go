@@ -1,4 +1,4 @@
-package layout
+package lib
 
 import (
 	"fmt"
@@ -179,16 +179,52 @@ func (s *Layout) Kinds() []Kind { return s.kindOrder }
 
 func (s *Layout) defaultLayout() *Node {
 	if s.opts.DefaultLayout != nil {
-		return s.opts.DefaultLayout()
+		return s.resolveNewPanes(s.opts.DefaultLayout())
 	}
 	return s.newLayout()
 }
 
 func (s *Layout) newLayout() *Node {
 	if s.opts.NewLayout != nil {
-		return s.opts.NewLayout()
+		return s.resolveNewPanes(s.opts.NewLayout())
 	}
-	return NewPaneLayout()
+	return s.resolveNewPanes(NewPaneLayout())
+}
+
+// soleKind returns the only registered pane kind, or "" when there are none
+// or more than one. A layout with one kind has nothing for the user to choose.
+func (s *Layout) soleKind() string {
+	if len(s.kindOrder) == 1 {
+		return s.kindOrder[0].Name
+	}
+	return ""
+}
+
+// resolveNewPanes turns panes waiting for a kind into the sole kind, when the
+// layout has exactly one, so they open without asking the user.
+func (s *Layout) resolveNewPanes(root *Node) *Node {
+	if root == nil {
+		return nil
+	}
+	kind := s.soleKind()
+	if kind == "" {
+		return root
+	}
+	next := resolveNewPaneNode(*root, kind)
+	return &next
+}
+
+func resolveNewPaneNode(n Node, kind string) Node {
+	if n.IsLeaf() {
+		if n.Type == PaneNew {
+			n.Type = kind
+		}
+		return n
+	}
+	for i := range n.Children {
+		n.Children[i] = resolveNewPaneNode(n.Children[i], kind)
+	}
+	return n
 }
 
 func (s *Layout) workspaceLabel(id string) string {
@@ -234,6 +270,11 @@ func (s *Layout) post(fn func()) {
 // tabs open over them.
 func (s *Layout) SetConfig(cfg Config) {
 	cfg = NormalizeConfig(cfg, s.configOptions())
+	if s.soleKind() != "" {
+		for i := range cfg.Workspaces {
+			cfg.Workspaces[i].Layout = s.resolveNewPanes(cfg.Workspaces[i].Layout)
+		}
+	}
 	s.ConfigID = cfg.ID
 	s.Configured = true
 	s.FocusedPane.Set(Key{})
@@ -617,6 +658,10 @@ func (s *Layout) SplitPane(key Key, side SplitDirection) {
 		return
 	}
 
+	kind := PaneNew
+	if sole := s.soleKind(); sole != "" {
+		kind = sole
+	}
 	list := append([]Workspace(nil), s.Workspaces.Peek()...)
 	for i := range list {
 		if list[i].ID != t.Workspace {
@@ -626,7 +671,7 @@ func (s *Layout) SplitPane(key Key, side SplitDirection) {
 		if list[i].Layout != nil {
 			root = *list[i].Layout
 		}
-		next, ok := Split(root, key.Cell, PaneNew, side)
+		next, ok := Split(root, key.Cell, kind, side)
 		if !ok {
 			return
 		}
@@ -712,6 +757,9 @@ func (s *Layout) OpenPane(tabID int, kind string) {
 		return
 	}
 	kind = NormalizePaneType(kind)
+	if kind == PaneNew {
+		kind = s.soleKind()
+	}
 	if kind == "" || kind == PaneNew {
 		return
 	}
@@ -743,6 +791,9 @@ func (s *Layout) ChoosePaneType(key Key, kind string) {
 		return
 	}
 	kind = NormalizePaneType(kind)
+	if kind == PaneNew {
+		kind = s.soleKind()
+	}
 	if kind == "" || kind == PaneNew {
 		return
 	}

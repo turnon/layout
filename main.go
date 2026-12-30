@@ -15,7 +15,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	lib "github.com/turnon/layout/lib"
+	"github.com/turnon/layout/lib"
 )
 
 const terminalKind = "terminal"
