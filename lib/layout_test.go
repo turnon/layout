@@ -1,10 +1,13 @@
 package lib
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/egoist/mygo/ui"
 )
 
 func TestSplitDirectionsAndRemove(t *testing.T) {
@@ -284,5 +287,50 @@ func TestSoleKindSkipsChooser(t *testing.T) {
 		if child.Type != "terminal" {
 			t.Errorf("split pane type = %q, want terminal", child.Type)
 		}
+	}
+}
+
+// A signal read while a pane's content is made remakes that pane alone, not
+// the layout around it, so other panes are left standing.
+func TestPaneContentUpdateRemakesOnlyThatPane(t *testing.T) {
+	left := ui.NewSignal(0)
+	path := filepath.Join(t.TempDir(), "layout.json")
+	var leftMade, rightMade int
+	s := New(Options{
+		ConfigPath: path,
+		DefaultLayout: func() *Node {
+			return &Node{ID: "root", Direction: "horizontal", Size: 50, Children: []Node{
+				{ID: "left", Type: "counter"},
+				{ID: "right", Type: "counter"},
+			}}
+		},
+		Kinds: []Kind{{Name: "counter", Label: "Counter", Body: func(s *Layout, key Key, pane ui.Element) {
+			if key.Cell == "left" {
+				leftMade++
+				ui.Text(fmt.Sprint(left.Get()))
+				return
+			}
+			rightMade++
+			ui.Text("right")
+		}}},
+	})
+	dir := t.TempDir()
+	s.SetConfig(Config{Active: []string{dir}, Workspaces: []Workspace{{ID: dir}}})
+	tt := ui.NewTester(func() { s.Body() }, 400, 200)
+	tt.Frame()
+	if leftMade == 0 || rightMade == 0 {
+		t.Fatalf("bodies made left=%d right=%d", leftMade, rightMade)
+	}
+	beforeRight := rightMade
+	left.Set(1)
+	tt.Frame()
+	if leftMade < 2 {
+		t.Errorf("the left pane did not remake: made=%d", leftMade)
+	}
+	if rightMade != beforeRight {
+		t.Errorf("the right pane remade with the left: before=%d after=%d", beforeRight, rightMade)
+	}
+	if !tt.HasText("1") || !tt.HasText("right") {
+		t.Errorf("texts = %q", tt.Texts())
 	}
 }

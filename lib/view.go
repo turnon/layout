@@ -207,16 +207,21 @@ func (s *Layout) Pane(tabID int, node Node) {
 	key := Key{Tab: tabID, Cell: node.ID}
 	el := ui.Column().Style(pane).Label(node.Type)
 	el.Children(func() {
-		s.paneHeader(node, key, el)
-		kind, ok := s.Kind(node.Type)
-		switch {
-		case node.Type == PaneNew:
-			s.choosePaneBody(key)
-		case ok && kind.Body != nil:
-			kind.Body(s, key, el)
-		case !ok:
-			ui.Text("Unknown sub-window type.").Style(emptySub)
-		}
+		// The pane's own content is made in a dynamic of its own, so that
+		// signals its header or body reads remake this pane alone rather
+		// than the whole layout around it.
+		ui.Dynamic(func() {
+			s.paneHeader(node, key, el)
+			kind, ok := s.Kind(node.Type)
+			switch {
+			case node.Type == PaneNew:
+				s.choosePaneBody(key)
+			case ok && kind.Body != nil:
+				kind.Body(s, key, el)
+			case !ok:
+				ui.Text("Unknown sub-window type.").Style(emptySub)
+			}
+		})
 	})
 }
 
